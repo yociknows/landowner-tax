@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>地主稅費試算</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c8371e">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="地主稅費">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 冷靜、專業，像建商帶去地主家的估價單
+   IDEA: 地政事務所的稅費試算單，左邊填欄、右邊即時出數字
+   PICTURE: 右側（手機在下方＋底部固定列）大字總額與逐項拆解條
+   COLOUR and TYPE: 石灰底 #e7e4df、黑字、磚紅 #c8371e 強調；Schibsted Grotesk 數字＋Noto Sans TC
+   LAYOUT: 寬螢幕兩欄（表單｜結果黏住），600px 以下單欄＋底部總額列 */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#625c55,#a39b91);--line:light-dark(#d3cec7,#3a3531);--acc:light-dark(#c8371e,#ff6a4d);--soft:light-dark(#f4f1ec,#1d1a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{padding:28px max(5vw,16px) 8px;max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.cases{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+main{max-width:1240px;margin:auto;padding:12px max(5vw,16px) 120px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}#out{position:sticky;top:16px}}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:8px}
+summary::after{content:"＋";color:var(--mute)}details[open]>summary::after{content:"－"}
+summary small{font-weight:400;color:var(--mute);font-size:13px;margin-left:auto}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;padding:0 16px 16px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px;min-height:44px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:9px 10px;min-height:44px;width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.w2{grid-column:span 2}
+.frac{display:flex;align-items:center;gap:6px}.frac span{color:var(--mute)}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:7px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button.x{border-color:var(--line);color:var(--mute);padding:0 12px}
+.g>label:not(.ck){justify-content:space-between}.out{color:var(--mute);cursor:default}.out:focus{outline:none}
+.proj [hidden],.list[hidden]{display:none!important}
+.proj{max-width:1240px;margin:auto;padding:4px max(5vw,16px) 0}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ptop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px}
+.fold{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fold button{border-radius:20px;border-color:var(--line);color:var(--ink);background:var(--soft);min-height:40px}
+.fold button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fold button small{opacity:.7;margin-left:6px;font-weight:400}
+.lacts{margin-left:auto;display:flex;gap:6px}.lacts button{min-height:34px;font-size:13px;padding:0 10px;white-space:nowrap}
+.addf{display:flex;gap:8px;padding:0 16px 12px;max-width:560px}.addf button{flex:none;white-space:nowrap}
+.list{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
+.list summary{flex-wrap:wrap;row-gap:4px;align-items:baseline;padding:12px 16px}
+.list summary .cur{margin-left:auto;font-weight:400}
+.cases-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:0 16px 14px;max-height:360px;overflow:auto}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;text-align:left;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:52px;background:var(--soft);font-weight:400}
+.ci:hover{border-color:var(--mute)}.ci.on{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.ci b{font-weight:600;font-size:15px}.ci span{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci .t{grid-row:1/3;grid-column:2;align-self:center;color:var(--ink);font-weight:700;font-size:14px;font-family:"Schibsted Grotesk",system-ui,sans-serif}
+.ptop .lacts button{min-height:32px}
+@media(max-width:600px){.g{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:0 12px 14px}.lvt .g{padding:0}.frac input{padding:9px 6px}.g label{font-size:12px}}
+@media(max-width:600px){.ptop{padding:10px 12px}.fold button{min-height:36px;padding:0 12px;font-size:14px}
+ .lacts{margin-left:0;width:100%;justify-content:flex-end}
+ .list summary{padding:10px 12px}.cases-list{grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 12px;max-height:46vh}
+ .ci{grid-template-columns:minmax(0,1fr);padding:7px 10px;min-height:0}.ci b{font-size:14px}
+ .ci .t{grid-row:auto;grid-column:auto;align-self:start;font-size:13px}
+ .cases{padding:8px 12px}.cases button{flex:1;padding:0 8px}}
+.cases{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--line)}.cur{color:var(--mute);font-size:14px}
+.tip{border:0;background:var(--soft);margin:0 16px 14px;border-radius:8px}.tip summary{font-size:14px;font-weight:600;padding:10px 12px}.tip ul{margin:0;padding:0 12px 12px 30px;font-size:14px}.tip li{margin:3px 0}
+.lvt{margin:0 16px 12px;border-top:1px dashed var(--line);padding-top:12px}
+.lvt h4{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.lvt .g{padding:0}
+.hint{font-size:13px;color:var(--mute);padding:0 16px 14px;margin:0}
+.hint a{color:var(--acc)}
+.hint b{color:var(--acc);font-weight:600}
+#out{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tot{background:var(--ink);color:var(--bg);padding:22px 22px 18px}
+.tot .lb{font-size:14px;opacity:.75}
+.tot .v{font-size:clamp(40px,7vw,60px);font-weight:800;line-height:1.05;white-space:nowrap}
+.tot .v small{font-size:20px;font-weight:600;margin-left:4px}
+.tot .who{font-size:15px;margin-top:6px;opacity:.85}
+.bars{padding:16px 22px 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row .n{font-weight:600}.row .a{text-align:right;font-weight:700;white-space:nowrap}
+.row .d{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.row .bar{grid-column:1/-1;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
+.row .bar i{display:block;height:100%;background:var(--acc)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.facts div{background:var(--panel);padding:12px 14px}.facts b{display:block;font-size:20px;white-space:nowrap}.facts span{font-size:12px;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:16px 22px}
+.note{font-size:12px;color:var(--mute);padding:0 22px 18px;margin:0}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));gap:12px;z-index:5}
+#bar b{font-size:24px;white-space:nowrap}#bar a{color:var(--bg);font-size:14px}
+@media(min-width:900px){#bar{display:none}main{padding-bottom:40px}}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>地主稅費試算</h1><p>都更換屋後地主負擔的房屋稅、地價稅、契稅、土增稅、互易稅</p></div>
+</header>
+<section class="proj"><div class="pcard">
+  <div class="ptop"><div class="fold" id="folders"></div><span class="lacts" id="fActs"><button type="button" class="x" id="renF">改名</button><button type="button" class="x" id="delF">刪除資料夾</button></span></div>
+  <form class="addf" id="addF" hidden><input id="fName" type="text" placeholder="資料夾名稱，例如：溫州公園" aria-label="資料夾名稱"><button class="pri" type="submit">建立</button><button class="x" type="button" id="addFx">取消</button></form>
+  <details class="list" id="listBox"><summary><span id="listTitle">戶別</span><span class="cur" id="curName"></span></summary>
+    <div class="cases-list" id="cases"></div>
+  </details>
+  <div class="cases"><button id="new">新增一戶</button><button class="pri" id="save">儲存</button><button class="x" id="del">刪除此戶</button></div>
+</div></section>
+<main>
+<form id="f" autocomplete="off">
+  <details><summary>案件參數<small>同案共用</small></summary>
+    <div class="g">
+      <label>基地總面積 ㎡<input data-k="site" type="number" step="any" inputmode="decimal"></label>
+      <label>法定容積<input data-k="far" type="number" step="any" inputmode="decimal"></label>
+      <label>建築係數<input data-k="coef" type="number" step="any" inputmode="decimal"></label>
+      <label>都更一般獎勵 %<input data-k="bonus1P" type="number" step="any" inputmode="decimal"></label>
+      <label>防災都更獎勵 %<input data-k="bonus2P" type="number" step="any" inputmode="decimal"></label>
+      <label>容積回饋比例 %<input data-k="tdrBackP" type="number" step="any" inputmode="decimal"></label>
+      <label>地主分配率 %<input data-k="allocP" type="number" step="any" inputmode="decimal"></label>
+      <label>選屋單價 萬/坪<input data-k="unit" type="number" step="any" inputmode="decimal"></label>
+      <label>綜合分配率 %（自動帶入）<input id="compOut" class="out" type="text" readonly tabindex="-1"></label>
+    </div>
+    <p class="hint" id="compHint"></p>
+    <p class="hint">預設值為羅斯福路三段283巷案（龍泉段）。</p>
+  </details>
+  <details open><summary>戶別資料</summary>
+    <div class="g">
+      <label class="w2">門牌<input data-k="addr" type="text"></label>
+      <label>所有權人<input data-k="owner" type="text"></label>
+      <label>所屬資料夾<select id="moveTo" aria-label="所屬資料夾"></select></label>
+      <label>土地持分面積 ㎡<input data-k="landM2" type="number" step="any" inputmode="decimal"></label>
+    </div>
+  </details>
+  <details open><summary>房屋稅・契稅<small>房屋現值</small></summary>
+    <div class="g">
+      <label>構造<select data-k="struct"><option value="PAS">PAS 鋼骨／SRC</option><option value="BT">BT 鋼筋混凝土</option></select></label>
+      <label>總層數<select data-k="floors"></select></label>
+      <label class="w2">用途類別<select data-k="cls">
+        <option value="0">第一類・觀光旅館、百貨、大型商場</option><option value="1">第二類・店鋪、事務所、餐廳、診所</option>
+        <option value="2">第三類・一般住宅、學校</option><option value="3">第四類・工廠、倉庫、停車場</option></select></label>
+      <label>標準單價 /㎡<input data-k="std" type="number" step="any" inputmode="decimal"></label>
+      <label>地段調整率<input data-k="zone" type="number" step="any" inputmode="decimal"></label>
+      <label>經歷年數（年）<input data-k="age" type="number" step="1" min="0" inputmode="numeric"></label>
+      <label>折舊後剩餘 %（自動帶入）<input id="depOut" class="out" type="text" readonly tabindex="-1"></label>
+      <label>房屋坪數（自動帶入）<input data-k="houseArea" type="number" step="any" inputmode="decimal"></label>
+      <label>房地單價 萬/坪（自動帶入）<input data-k="avgUnit" type="number" step="any" inputmode="decimal"></label>
+      <label>分配戶數<input data-k="units" type="number" min="1" step="1" inputmode="numeric"></label>
+      <label>車位價合計 萬<input data-k="parking" type="number" step="any" inputmode="decimal"></label>
+      <label class="w2">高級住宅加價 120%<select data-k="luxMode"><option value="auto">自動判定</option><option value="1">120%</option><option value="0">0%</option></select></label>
+      <label class="w2">房屋評定現值 元（選填，有稅單就填）<input data-k="houseValOv" type="number" step="any" inputmode="decimal" placeholder="空白＝用上面欄位預估"></label>
+      <label class="w2">房屋稅率<select data-k="houseRate">
+        <option value="0.01">全國單一自住 1%</option><option value="0.012">自住（全國3戶內）1.2%</option>
+        <option value="0.032">非自住・全國2戶內 3.2%</option><option value="0.038">非自住・全國3–4戶 3.8%</option>
+        <option value="0.042">非自住・全國5–6戶 4.2%</option><option value="0.048">非自住・全國7戶以上 4.8%</option></select></label>
+    </div>
+    <p class="hint">標準單價依「臺北市35層以下房屋構造標準單價表（112年7月起）」，選構造、層數、類別後自動帶入，也可以自己改。地段調整率請到<a href="https://trsroadrate.tpctax.dof.gov.taipei/Home" target="_blank" rel="noopener">臺北市稅捐處房屋地段率查詢</a>輸入門牌查詢。</p>
+    <p class="hint"><b>房屋稅以當期房屋評定現值計算</b>（稅捐處核定，見房屋稅單「課稅現值」）。新屋尚無稅單時，以「標準單價 × 地段率 × (1−年數×折舊率) × 面積」預估。稅率為臺北市房屋稅 2.0 標準；契稅：合建分屋由建商起造、完工後移轉房屋給地主，屬於以土地交換房屋，由地主按交換稅率 2% 繳納。契稅沒有自用稅率。</p>
+    <p class="hint">折舊：PAS、BT 每年 1.17%，最多折 60 年（殘值 29.8%），適用 103 年 7 月以後的單價表；經歷年數從建築完成那年起算，都更新屋第一年填 0。<span id="depHint"></span></p>
+    <p class="hint" id="pickHint"></p>
+    <p class="hint" id="luxHint"></p>
+    <details class="tip"><summary>高級住宅怎麼認定（臺北市）</summary><ul>
+      <li>鋼筋混凝土（RC）以上構造：PAS、BT 都算</li><li>使用執照用途為住宅（第三類）</li>
+      <li>按戶認定房地總價 8,000 萬元以上，依市場行情（實價登錄、標售價等）</li>
+      <li>按「戶」認定：地主分回 2 戶以上時，看每一戶的總價，所以大坪數拆成 2～3 間一般產品，通常就不會被認定為高級住宅；請填「分配戶數」</li>
+      <li>總價要含車位：建物登記 80 坪以下計 2 個車位，80–160 坪計 3 個，超過 160 坪計 4 個</li>
+      <li>認定後，適用 103 年 7 月起的單價表者，標準單價加價 120%（× 2.2）</li></ul></details>
+    <details class="tip"><summary>房屋稅自住怎麼認定</summary><ul>
+      <li>無出租、無營業</li><li>本人、配偶或直系親屬實際居住，且在該屋設籍</li>
+      <li>本人、配偶及未成年子女全國合計 3 戶內 → 1.2%</li>
+      <li>全國只有這 1 戶，且現值在市府公告金額以下 → 1%</li>
+      <li>每年 3/22 前向稅捐處申報；不符合就按非自住稅率，依全國戶數累進</li></ul></details>
+  </details>
+  <details open><summary>地價稅</summary>
+    <div class="g">
+      <label>公告地價 /㎡<input data-k="annLand" type="number" step="any" inputmode="decimal"></label>
+      <label>宗地面積 ㎡<input data-k="lpArea" type="number" step="any" inputmode="decimal"></label>
+      <label>持分<span class="frac"><input data-k="lpNum" type="number" step="any" inputmode="decimal" aria-label="持分分子"><span>/</span><input data-k="lpDen" type="number" step="any" inputmode="decimal" aria-label="持分分母"></span></label>
+      <label>地價稅率<select data-k="landSelf"><option value="1">自用住宅用地 2‰</option><option value="0">一般用地 累進</option></select></label>
+      <label>累進起點地價 元<input data-k="landStart" type="number" step="any" inputmode="decimal"></label>
+    </div>
+    <p class="hint">課稅地價 = 公告地價 × 持分面積 × (1 − 土地移轉比例)，也就是都更後地主還留著的土地。一般用地要把同一縣市名下所有土地的地價合計起來累進，這裡只算這一筆。<b>累進起點地價 43,957,000 元，適用期間為 115 年至 116 年</b>（臺北市，每 2 年重新規定地價時調整，117 年起請更新）。</p>
+    <p class="hint" id="landHint"></p>
+    <details class="tip"><summary>累進起點地價與累進級距</summary><ul>
+      <li><b>累進起點地價</b>：各縣市轄區土地 7 公畝（700㎡）的平均地價，不含工業、礦業、農業用地及免稅土地，每 2 年重新規定地價時跟著調整</li>
+      <li>只有選「一般用地」才會用到；自用住宅 2‰ 不累進</li>
+      <li>課稅地價 ≦ 起點：× 10‰</li>
+      <li>超過起點、未達 5 倍：× 15‰ − 起點 × 0.005</li>
+      <li>超過 5～10 倍：× 25‰ − 起點 × 0.065</li>
+      <li>超過 10～15 倍：× 35‰ − 起點 × 0.175</li>
+      <li>超過 15～20 倍：× 45‰ − 起點 × 0.335</li>
+      <li>超過 20 倍以上：× 55‰ − 起點 × 0.545</li>
+      <li>「超過 5 倍」是指超過起點的部分達 5 倍，也就是總額超過起點的 6 倍</li></ul></details>
+    <details class="tip"><summary>地價稅自用住宅用地怎麼認定</summary><ul>
+      <li>本人、配偶或直系親屬在該地設籍</li><li>無出租、無營業</li>
+      <li>建物是本人、配偶或直系親屬所有</li><li>本人、配偶及未成年子女以 1 處為限</li>
+      <li>都市土地 300㎡ 以內、非都市土地 700㎡ 以內</li><li>每年 9/22 前申請，核准後不必年年申請</li></ul></details>
+  </details>
+  <details open><summary>土地增值稅<small>可多筆</small></summary>
+    <div class="g">
+      <label>土地公告現值 /㎡<input data-k="annVal" type="number" step="any" inputmode="decimal"></label>
+      <label>預計出售 西元年<input data-k="saleY" type="number" inputmode="numeric"></label>
+      <label>月<input data-k="saleM" type="number" min="1" max="12" inputmode="numeric"></label>
+      <label>土地移轉比例 %（自動帶入）<input data-k="xferPct" type="number" step="any" inputmode="decimal"></label>
+    </div>
+    <p class="hint" id="xferHint"></p>
+    <div id="lvts"></div>
+    <div style="padding:0 16px 14px"><button type="button" id="addL">＋ 新增一筆前次移轉</button></div>
+    <p class="hint">物價指數依前次移轉年月自動帶入（115年10月稅務專用表），欄位灰字就是自動帶入的數字（例如 83 年 12 月 = 1.529）；稅單或代書給的指數不一樣時，直接填進去蓋過自動值。漲價是負數時稅額記 0。一般稅率依漲價倍數 20/30/40%，持有超過 20、30、40 年，超過 20% 的部分再分別減徵 20%、30%、40%。</p>
+    <details class="tip"><summary>土增稅自用住宅 10% 怎麼認定</summary><ul>
+      <li><b>一生一次</b>：本人、配偶或直系親屬在該地設籍；出售前 1 年內無出租、營業；都市土地 300㎡ 以內（超過的部分按一般稅率）；一人一生只能用一次</li>
+      <li><b>一生一屋</b>（一生一次用過後）：都市土地 150㎡ 以內；出售時本人、配偶及未成年子女沒有其他房屋；持有滿 6 年，且本人、配偶或未成年子女設籍滿 6 年；出售前 5 年內無出租、營業</li></ul></details>
+  </details>
+  <details open><summary>房地互易稅</summary>
+    <div class="g">
+      <label>房屋價值比率 %（自動帶入）<input data-k="housePct" type="number" step="any" inputmode="decimal"></label>
+    </div>
+    <p class="hint">選屋總價 = 房屋坪數 × 房地單價 ＋ 車位價（車位也是建物，一併課稅）。房屋價值 = 選屋總價 × 房屋價值比率；互易稅（營業稅）= 房屋價值 ÷ 1.05 × 5%（價格含稅，先拆出稅額）。土地免營業稅，所以只對房屋價值課稅。由誰負擔依合建契約約定。</p>
+    <p class="hint" id="ratioHint"></p>
+    <details class="tip"><summary>房屋價值比率怎麼抓</summary><ul>
+      <li><b>法定算法（預設）</b>：營業稅法施行細則第 21 條，契約沒分開載明房地價時，用 房屋評定現值 ÷ (土地公告現值 ＋ 房屋評定現值)</li>
+      <li><b>契約載明</b>：合建契約或分配表有寫房屋、土地各多少，就填契約的比例</li>
+      <li><b>同區參考案</b>：用公司同區域案子的比例（例如 33%），直接填進欄位</li>
+      <li><b>同一案子建議統一</b>：分回坪數大的戶實際也是拆成 2～3 間一般產品，比率差不多，整案用同一個比率</li>
+      <li>自動比率不含高級住宅加價，避免大坪數戶的房屋比率被拉高</li>
+      <li>合建分屋查不到時價時，國稅局可能改用「房屋評定現值與換出土地公告現值從高」認定，結果會差很多，正式報稅以國稅局核定為準</li></ul></details>
+  </details>
+  <details open><summary>其他雜支</summary>
+    <div class="g">
+      <label>印花稅 元（自動帶入）<input data-k="stampOv" type="number" step="any" inputmode="decimal"></label>
+      <label>登記規費 元（自動帶入）<input data-k="feeOv" type="number" step="any" inputmode="decimal"></label>
+      <label>代書費 元<input data-k="scrivener" type="number" step="any" inputmode="decimal"></label>
+    </div>
+    <p class="hint" id="miscHint"></p>
+    <p class="hint">全部由地主負擔。印花稅以契據金額 0.1% 計，契約若用市價寫土地金額，請改填實際金額；另有塗銷抵押等費用可加在代書費。</p>
+  </details>
+  <details><summary>都更減徵<small>依核定內容調整</small></summary>
+    <div class="g">
+      <label>房屋稅減徵 %<input data-k="houseCutPct" type="number" step="any" inputmode="decimal"></label>
+      <label>地價稅減徵 %<input data-k="landCutPct" type="number" step="any" inputmode="decimal"></label>
+      <label>契稅減徵 %<input data-k="deedCutPct" type="number" step="any" inputmode="decimal"></label>
+      <label>土增稅減徵 %<input data-k="lvtCutPct" type="number" step="any" inputmode="decimal"></label>
+    </div>
+    <p class="hint">都市更新條例第 67 條：更新後房屋稅、地價稅減半 2 年；2 年內沒有移轉的，房屋稅最多可再延長 10 年。協議合建經主管機關同意，土增稅、契稅減徵 40%（適用到 118/1/31）。權利變換以房地抵付共同負擔的部分，免徵土增稅及契稅。</p>
+  </details>
+</form>
+<section id="out" aria-live="polite">
+  <div class="tot"><div class="lb">稅費預估合計</div><div class="v num" id="tv">—</div><div class="who" id="who"></div></div>
+  <div class="facts"><div><b class="num" id="fPick">—</b><span>預估選屋坪數</span></div><div><b class="num" id="fPrice">—</b><span>選屋總價（萬，含車位）</span></div><div><b class="num" id="fM9">—</b><span>土地移轉比例</span></div></div>
+  <div class="bars" id="rows"></div>
+  <div class="acts"><button class="pri" id="copy" type="button">複製給地主</button><button id="reset" type="button" class="x">回到上次儲存</button></div>
+  <p class="note">本表僅供預估參考，實際稅費依照產權移轉當時之稅令規定及主管機關核定之單據為準。</p>
+</section>
+</main>
+<div id="bar"><div><div style="font-size:12px;opacity:.75">稅費預估合計</div><b class="num" id="bv">—</b></div><a href="#out">看明細 ↓</a></div>
+<div id="toast"></div>
+<script>
+{
+const CPI={"48":[1145.0,1135.8,1118.9,1120.0,1118.9,1100.4,1067.1,1011.6,981.7,997.3,1026.4,1027.3],"49":[1018.0,995.6,961.7,917.9,922.4,896.0,889.7,852.1,841.3,848.9,848.2,863.8],"50":[861.8,845.7,845.7,839.4,838.8,838.8,842.5,832.6,819.9,814.6,821.1,828.9],"51":[834.4,825.3,828.3,824.7,814.0,818.7,831.4,822.9,803.6,789.0,799.6,805.9],"52":[797.9,797.3,795.6,790.6,797.3,804.7,814.6,812.8,788.4,789.0,798.4,800.7],"53":[799.6,798.4,801.3,806.4,803.6,809.9,816.3,807.0,795.6,784.0,785.1,795.6],"54":[806.4,808.7,811.6,808.7,804.7,800.7,799.6,795.1,791.2,797.3,795.6,791.2],"55":[793.4,804.7,805.9,800.1,798.4,780.2,779.2,782.9,767.0,761.8,772.2,778.1],"56":[772.2,757.7,771.2,772.8,769.6,763.9,754.2,755.7,747.7,751.7,752.7,745.2],"57":[741.8,747.2,745.2,714.6,711.0,698.2,686.7,669.6,679.7,675.2,688.4,702.6],"58":[696.9,688.0,690.5,687.2,694.8,688.8,674.8,661.8,662.2,607.0,634.6,664.1],"59":[672.0,661.0,656.8,653.7,656.8,662.2,651.5,632.8,616.9,626.5,634.3,640.4],"60":[629.0,631.4,634.6,636.1,635.3,635.3,635.0,624.1,624.4,620.3,622.0,623.4],"61":[632.8,619.6,621.0,620.3,617.3,610.9,605.7,585.0,586.5,610.3,618.3,607.6],"62":[623.8,614.9,616.9,608.0,600.2,593.9,577.5,565.1,542.3,502.7,492.8,490.0],"63":[446.2,387.4,382.2,384.8,388.0,389.2,384.1,379.9,368.1,368.7,363.5,365.6],"64":[369.1,368.6,371.7,369.3,369.1,360.9,360.9,359.7,360.1,355.5,358.4,364.9],"65":[358.6,357.4,354.6,353.7,355.5,356.9,355.4,352.8,353.1,355.0,355.9,352.2],"66":[347.5,342.0,343.3,340.7,339.2,328.9,328.6,314.7,319.1,322.6,328.2,329.8],"67":[324.2,321.8,321.5,315.6,315.8,316.1,317.0,311.3,306.5,304.1,305.1,306.4],"68":[305.4,304.0,299.9,294.0,291.5,288.5,286.0,278.8,270.0,270.7,274.6,272.3],"69":[261.6,256.5,255.1,253.9,249.2,242.7,241.0,235.6,226.8,222.9,222.6,222.9],"70":[213.2,209.7,208.7,207.9,208.7,206.7,205.9,203.9,201.5,202.7,204.0,204.3],"71":[203.0,203.6,203.1,202.6,201.4,201.0,201.1,195.2,197.0,198.6,200.2,199.5],"72":[199.4,197.4,196.6,195.7,197.1,195.6,197.9,198.0,197.3,197.4,199.1,201.9],"73":[201.7,199.7,199.2,198.8,196.4,196.6,197.1,196.4,195.7,196.5,197.6,198.6],"74":[198.5,196.9,196.8,197.8,198.4,198.7,198.5,199.4,196.1,196.3,199.1,201.2],"75":[199.3,198.8,198.8,198.3,198.0,197.6,198.0,197.0,192.1,192.5,195.2,196.1],"76":[196.6,197.0,198.6,197.9,197.8,197.7,195.4,193.9,193.2,194.9,194.4,192.4],"77":[195.5,196.3,197.4,197.2,195.0,193.8,193.8,191.1,190.5,189.1,190.1,190.3],"78":[190.3,188.6,188.1,186.5,185.1,185.6,186.5,184.9,180.2,178.5,183.2,184.5],"79":[183.2,183.5,182.1,180.3,178.4,179.1,177.9,175.0,169.2,172.9,176.3,176.4],"80":[174.5,173.5,174.3,173.2,172.6,172.2,171.0,170.6,170.4,168.7,168.2,169.8],"81":[168.2,166.7,166.5,163.8,163.3,163.7,164.9,165.7,160.5,160.6,163.2,164.2],"82":[162.2,161.7,161.2,159.4,159.9,156.9,159.7,160.3,159.3,158.6,158.3,157.0],"83":[157.7,155.6,156.1,154.7,153.2,153.6,153.3,149.8,149.3,151.0,152.3,152.9],"84":[149.8,150.5,150.3,148.1,148.4,146.8,147.6,147.3,146.4,146.8,146.2,146.2],"85":[146.5,145.0,145.9,144.0,144.2,143.3,145.5,140.2,141.0,141.5,141.6,142.6],"86":[143.6,142.1,144.3,143.3,143.1,140.8,140.8,141.0,140.1,142.0,142.4,142.2],"87":[140.8,141.7,140.8,140.3,140.8,138.8,139.7,140.4,139.5,138.4,137.0,139.3],"88":[140.2,138.8,141.5,140.5,140.1,140.0,140.8,138.8,138.7,137.9,138.3,139.1],"89":[139.5,137.5,139.9,138.7,137.9,138.1,138.8,138.4,136.5,136.5,135.2,136.8],"90":[136.3,138.9,139.3,138.2,138.2,138.3,138.7,137.8,137.2,135.1,136.8,139.2],"91":[138.6,137.0,139.3,137.9,138.5,138.1,138.1,138.2,138.3,137.5,137.5,138.1],"92":[137.2,139.1,139.5,138.0,138.1,138.9,139.5,139.0,138.5,137.6,138.2,138.2],"93":[137.1,138.2,138.3,136.7,136.9,136.5,135.0,135.5,134.8,134.4,136.1,136.0],"94":[136.5,135.6,135.2,134.5,133.8,133.4,131.8,130.9,130.7,130.8,132.8,133.1],"95":[132.9,134.3,134.6,132.9,131.7,131.1,130.8,131.6,132.3,132.3,132.4,132.2],"96":[132.4,132.0,133.5,132.0,131.7,130.9,131.2,129.5,128.3,125.6,126.4,127.9],"97":[128.7,127.0,128.4,127.1,127.0,124.7,124.0,123.7,124.4,122.7,124.0,126.3],"98":[126.8,128.8,128.6,127.6,127.1,127.2,127.0,124.7,125.6,125.1,126.0,126.6],"99":[126.5,125.8,127.0,125.9,126.2,125.7,125.3,125.3,125.2,124.4,124.1,125.1],"100":[125.1,124.2,125.3,124.3,124.1,123.3,123.7,123.7,123.5,122.8,122.9,122.6],"101":[122.2,123.9,123.7,122.6,122.0,121.2,120.7,119.6,120.0,120.0,120.9,120.6],"102":[120.9,120.3,122.1,121.3,121.1,120.5,120.6,120.5,118.9,119.3,120.1,120.2],"103":[119.9,120.3,120.1,119.3,119.1,118.5,118.6,118.0,118.1,118.0,119.1,119.5],"104":[121.0,120.6,120.9,120.3,120.0,119.2,119.3,118.6,117.8,117.7,118.5,119.4],"105":[120.0,117.8,118.5,118.1,118.6,118.1,117.9,117.9,117.4,115.7,116.2,117.4],"106":[117.4,117.8,118.3,118.0,117.8,117.0,117.0,116.8,116.8,116.1,115.8,116.0],"107":[116.4,115.3,116.4,115.7,115.8,115.3,114.9,115.0,114.8,114.7,115.5,116.0],"108":[116.2,115.0,115.8,114.9,114.7,114.4,114.5,114.5,114.4,114.3,114.8,114.7],"109":[114.0,115.3,115.8,116.0,116.2,115.2,115.1,114.9,115.0,114.6,114.7,114.7],"110":[114.3,113.7,114.4,113.6,113.4,113.2,112.9,112.3,112.1,111.8,111.5,111.7],"111":[111.1,111.1,110.8,109.9,109.7,109.2,109.3,109.4,109.1,108.8,109.0,108.8],"112":[107.8,108.5,108.2,107.4,107.5,107.4,107.3,106.7,106.0,105.6,105.9,105.9],"113":[105.9,105.3,105.9,105.4,105.1,104.8,104.6,104.2,104.1,103.8,103.7,103.7],"114":[103.2,103.6,103.5,103.3,103.5,103.4,103.0,102.6,102.8,102.3,102.5,102.4],"115":[102.4,101.8,102.3,101.5,101.3,100.8,100.5,100.5,100.1,100.0,null,null]};
+const STD={"PAS":{"35":[26780,26560,24910,23700],"34":[26560,26290,24750,23430],"33":[26340,26070,24470,23210],"32":[26070,25790,24200,22880],"31":[25790,25520,23870,22550],"30":[25020,24360,23100,21830],"29":[24800,24140,22880,21610],"28":[24470,23870,22550,21280],"27":[24200,23540,22270,21010],"26":[24030,23370,22110,20790],"25":[23150,22490,21230,20020],"24":[23040,22380,21120,19800],"23":[22820,22160,20900,19580],"22":[22660,22050,20730,19360],"21":[22490,21830,20510,19140],"20":[21340,20680,19410,18090],"19":[21170,20570,19190,17870],"18":[21010,20350,18970,17600],"17":[20790,20070,18700,17320],"16":[20510,19850,18420,16990],"15":[19300,18640,17270,15840],"14":[19190,18480,17050,15620],"13":[19080,18370,16880,15400],"12":[18970,18260,16770,15230],"11":[18810,17980,16390,14850],"10":[17820,17050,15510,13970],"9":[17650,16830,15290,13690],"8":[17490,16600,15010,13310],"7":[17320,16500,14790,13030],"6":[17210,16330,14460,12700],"5":[16830,15890,13910,12150],"4":[16440,15450,13360,11600],"3":[16220,15230,12920,11160],"2":[16000,14960,12480,10720],"1":[15890,14740,11990,10230]},"BT":{"35":[23760,23210,22440,21670],"34":[23430,22820,22050,21280],"33":[23040,22490,21720,20950],"32":[22710,22110,21340,20570],"31":[22330,21780,20950,20240],"30":[21610,21010,20290,19520],"29":[21340,20790,20020,19250],"28":[21010,20460,19690,18920],"27":[20790,20180,19410,18640],"26":[20290,19690,18920,18200],"25":[19800,19250,18480,17710],"24":[19690,19080,18310,17540],"23":[19520,18920,18150,17320],"22":[19300,18700,18090,17270],"21":[19080,18480,17820,17210],"20":[18150,17490,16880,16280],"19":[17980,17380,16770,16170],"18":[17820,17160,16550,15950],"17":[17650,16990,16330,15670],"16":[17430,16770,16060,15400],"15":[16500,15840,15180,14520],"14":[16330,15620,14960,14300],"13":[16110,15450,14740,14020],"12":[16000,15230,14520,13800],"11":[15730,15010,14240,13530],"10":[14850,14080,13360,12650],"9":[14630,13860,13090,12260],"8":[14350,13580,12760,11930],"7":[14190,13310,12480,11660],"6":[13970,13090,12260,11330],"5":[12980,11930,10450,9350],"4":[12590,11880,10280,9130],"3":[12540,11820,10010,8800],"2":[12480,11710,9730,8410],"1":[12430,11660,9400,8080]}};
+// 稅費計算核心（對應 Excel，已修正土增稅錯誤；稅率、減徵、移轉比例皆可調）
+const rd2 = x => Math.floor(x * 100 + 1e-9) / 100; // ROUNDDOWN(x,2)
+function yearsBetween(y1, m1, y2, m2) { let y = y2 - y1; if (m2 < m1) y--; return y; }
+function landProg(B, S) { // 地價稅一般用地累進（土地稅法§16）
+  if (!S || B <= S) return B * .01;
+  if (B <= 6 * S) return B * .015 - S * .005;
+  if (B <= 11 * S) return B * .025 - S * .065;
+  if (B <= 16 * S) return B * .035 - S * .175;
+  if (B <= 21 * S) return B * .045 - S * .335;
+  return B * .055 - S * .545;
+}
+function lvtRow(r, p, sale, CPI) {
+  const share = r.num / r.den;
+  const auto = CPI[r.y] && CPI[r.y][r.m - 1] ? CPI[r.y][r.m - 1] / 100 : null;
+  const cpi = r.cpi ? +r.cpi : auto;
+  const years = yearsBetween(r.y + 1911, r.m, sale.y, sale.m);
+  const E = r.prev * (cpi || 0) * r.area * share;          // 物價調整後前次現值
+  const H = p.annVal * r.area * share - E;                 // 漲價總數額
+  const ratio = E ? H / E : 0;
+  let tax = 0;
+  if (H > 0) {
+    if (r.self) tax = H * 0.1;
+    else {
+      const t = years < 20 ? [.3, .1, .4, .3] : years < 30 ? [.28, .08, .36, .24] : years < 40 ? [.27, .07, .34, .21] : [.26, .06, .32, .18];
+      tax = ratio < 1 ? H * .2 : ratio < 2 ? H * t[0] - E * t[1] : H * t[2] - E * t[3];
+    }
+  }
+  return { cpi, autoCpi: auto, years, E, H, ratio, tax };
+}
+function calc(p, CPI) {
+  const E3 = rd2(p.landM2 * 0.3025);
+  const L6 = 1 - (p.bonus1 + p.bonus2);
+  const L7 = rd2(p.site * p.far * p.coef * L6);
+  const pick = rd2(E3 * p.far * p.coef * (1 + p.bonus1 + p.bonus2) * p.alloc + (L7 * p.tdrBack) * E3 / p.site);
+  const xfer = p.xfer;                                          // 土地移轉比例
+  // 高級住宅：RC以上、住宅用途、按戶房地總價 ≥ 8,000萬 → 標準單價加價120%
+  const hArea = p.houseArea > 0 ? p.houseArea : pick;                  // 房屋坪數
+  const price = hArea * (p.avgUnit > 0 ? p.avgUnit : p.unit) + (p.parking || 0);  // 選屋總價（萬）＝坪數×單價＋車位
+  const units = Math.max(1, Math.round(p.units || 1));          // 地主分回幾戶（高級住宅按戶認定）
+  const luxTotal = price / units;
+  const luxAuto = ['PAS', 'BT'].includes(p.struct) && String(p.cls) === '2' && luxTotal >= 8000;
+  const lux = p.luxMode === '1' ? true : p.luxMode === '0' ? false : luxAuto;
+  const unitP = p.std * (lux ? 2.2 : 1) * p.zone * (1 - Math.min(Math.max(p.age, 0), 60) * p.dep)  /* 最高折舊60年，之後不再折舊 */;
+  const houseEst = unitP * (hArea / 0.3025);
+  const houseVal = p.houseValOv > 0 ? p.houseValOv : houseEst;
+  const house0 = houseVal * p.houseRate, house = house0 * (1 - p.houseCut);
+  const landTaxBase = p.annLand * p.lpArea * p.lpNum / p.lpDen * (1 - xfer);
+  const land0 = p.landSelf ? landTaxBase * 0.002 : landProg(landTaxBase, p.landStart);
+  const land = land0 * (1 - p.landCut);
+  const deed0 = houseVal * 0.02, deed = deed0 * (1 - p.deedCut);   // 契稅：交換稅率 2%
+  const rows = p.lvt.map(r => lvtRow(r, p, p.sale, CPI));
+  const lvt0 = rows.reduce((s, r) => s + r.tax, 0);
+  const lvt = lvt0 * xfer * (1 - p.lvtCut);
+  // 房屋價值比率：未填時依營業稅法施行細則§21 = 房屋評定現值 ÷ (土地公告現值 + 房屋評定現值)
+  const unitLandVal = p.annVal * p.landM2 * (1 - xfer);          // 新戶分回土地的公告現值
+  const houseBase = p.houseValOv > 0 ? houseVal / (lux ? 2.2 : 1) : houseEst / (lux ? 2.2 : 1);  // 不含高級住宅加價
+  const autoRatio = houseBase / (unitLandVal + houseBase || 1);
+  const houseRatio = p.houseRatio > 0 ? p.houseRatio : autoRatio;
+  const houseWorth = price * houseRatio * 10000;                 // 房屋價值（元）
+  const vat = houseWorth / 1.05 * 0.05;
+  // 雜支：印花稅 = 移轉土地公告現值 × 0.1%；規費 = 房屋評定現值 × 0.1% ＋ 書狀費80；代書費自填
+  const xferLandVal = p.annVal * p.landM2 * xfer;
+  const stampAuto = xferLandVal * 0.001, feeAuto = houseVal * 0.001 + 80;
+  const stamp = p.stampOv > 0 ? p.stampOv : stampAuto, fee = p.feeOv > 0 ? p.feeOv : feeAuto;
+  const misc = stamp + fee + (p.scrivener || 0);
+  const total = house + land + deed + lvt + vat + misc;
+  return { units, houseBase, xferLandVal, stampAuto, feeAuto, stamp, fee, misc, unitLandVal, autoRatio, houseRatio, hArea, luxTotal, luxAuto, lux, E3, pick, price, xfer, unitP, houseEst, houseVal, house0, house, landTaxBase, land0, land, deed0, deed, rows, lvt0, lvt, houseWorth, vat, total };
+}
+if (typeof module !== 'undefined') module.exports = { calc, rd2, landProg };
+
+const DEF={addr:'羅斯福路三段283巷9弄3號1樓',owner:'範例地主',landM2:39,struct:'BT',floors:14,cls:'2',std:14960,zone:2.1,age:0,houseArea:'',avgUnit:'',parking:0,units:1,luxMode:'auto',annLand:108000,lpArea:156,lpNum:1,lpDen:4,annVal:410000,saleY:2028,saleM:4,
+site:421.69,far:2.25,coef:1.58,bonus1P:50,bonus2P:28.85,tdrBackP:10,allocP:62,unit:150,housePct:'',stampOv:'',feeOv:'',scrivener:20000,
+houseValOv:'',houseRate:'0.012',landSelf:'1',landStart:43957000,xferPct:'',houseCutPct:50,landCutPct:50,deedCutPct:40,lvtCutPct:40,
+lvt:[{y:83,m:12,area:156,num:1,den:4,prev:136000,cpi:'',self:false}]};
+const KEY='ltc.v2',OLD='ltc.cases.v1';
+const SEED=[{"addr":"羅斯福路三段283巷9弄3號1樓","owner":"賴○芸","landM2":39,"zone":2.1,"annLand":108000,"lpArea":156,"lpNum":1,"lpDen":4,"annVal":410000,"lvt":[{"y":83,"m":12,"area":156,"num":1,"den":4,"prev":136000,"cpi":"","self":false}],"_excel":1653814.6461650478,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷9弄3號2樓","owner":"沈○發","landM2":39,"zone":2.1,"annLand":108000,"lpArea":156,"lpNum":1,"lpDen":4,"annVal":410000,"lvt":[{"y":75,"m":10,"area":156,"num":1,"den":4,"prev":39000,"cpi":"","self":false}],"_excel":2198811.5750984764,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷9弄3號3樓","owner":"賴○宇","landM2":39,"zone":2.1,"annLand":108000,"lpArea":156,"lpNum":1,"lpDen":4,"annVal":410000,"lvt":[{"y":62,"m":6,"area":156,"num":1,"den":4,"prev":2316,"cpi":"","self":false}],"_excel":2508251.165412005,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷9弄3號4樓","owner":"賴○芸","landM2":39,"zone":2.1,"annLand":108000,"lpArea":156,"lpNum":1,"lpDen":4,"annVal":410000,"lvt":[{"y":95,"m":6,"area":156,"num":1,"den":4,"prev":156000,"cpi":"","self":false}],"_excel":1664286.3131084978,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷9弄1號1樓","owner":"游○毅","landM2":39.5,"zone":2.1,"annLand":108000,"lpArea":158,"lpNum":1,"lpDen":4,"annVal":410000,"lvt":[{"y":83,"m":7,"area":158,"num":1,"den":4,"prev":136000,"cpi":"","self":false}],"_excel":1676681.1272775861,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷9弄1號2樓","owner":"游○毅、游○志","landM2":39.5,"zone":2.1,"annLand":108000,"lpArea":158,"lpNum":1,"lpDen":4,"annVal":410000,"lvt":[{"y":92,"m":9,"area":158,"num":1,"den":4,"prev":143000,"cpi":"","self":false}],"_excel":1697778.0542913687,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷9弄1號3樓","owner":"賴○吾","landM2":39.5,"zone":2.1,"annLand":108000,"lpArea":158,"lpNum":1,"lpDen":4,"annVal":410000,"lvt":[{"y":62,"m":6,"area":158,"num":1,"den":4,"prev":2328,"cpi":"","self":false}],"_excel":2539786.0019600224,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷9弄1號4樓","owner":"游○志","landM2":39.5,"zone":2.1,"annLand":108000,"lpArea":158,"lpNum":1,"lpDen":4,"annVal":410000,"lvt":[{"y":84,"m":11,"area":158,"num":1,"den":4,"prev":140900,"cpi":"","self":false}],"_excel":1682944.6319012167,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷17號1樓","owner":"李○玲","landM2":38.87,"zone":2.1,"annLand":108000,"lpArea":311,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":108,"m":1,"area":311,"num":1,"den":8,"prev":359000,"cpi":"","self":false}],"_excel":1231168.8472653588,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷17號2樓","owner":"吳○慧","landM2":38.87,"zone":2.1,"annLand":108000,"lpArea":311,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":99,"m":1,"area":311,"num":1,"den":8,"prev":195000,"cpi":"","self":false}],"_excel":1570237.2815100318,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷17號3樓","owner":"林○良","landM2":38.87,"zone":2.1,"annLand":108000,"lpArea":311,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":77,"m":5,"area":311,"num":1,"den":8,"prev":39000,"cpi":"","self":false}],"_excel":2184196.122245009,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷17號4樓","owner":"林○伶","landM2":38.87,"zone":2.1,"annLand":108000,"lpArea":311,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":99,"m":11,"area":311,"num":1,"den":8,"prev":195000,"cpi":"","self":false}],"_excel":1582899.992355136,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷15號1樓","owner":"林○○美","landM2":38.87,"zone":2.1,"annLand":108000,"lpArea":311,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":76,"m":6,"area":311,"num":1,"den":8,"prev":39000,"cpi":"","self":false}],"_excel":2178854.041107231,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷15號2樓","owner":"詹○巒","landM2":38.87,"zone":2.1,"annLand":108000,"lpArea":311,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":71,"m":12,"area":311,"num":1,"den":8,"prev":41000,"cpi":"","self":false}],"_excel":2155070.8726609773,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷15號3樓","owner":"盧○○貞","landM2":38.87,"zone":2.1,"annLand":108000,"lpArea":311,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":60,"m":11,"area":311,"num":1,"den":8,"prev":2118,"cpi":"","self":false}],"_excel":2502826.210644674,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷15號4樓","owner":"吳○榮","landM2":38.87,"zone":2.1,"annLand":108000,"lpArea":311,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":101,"m":10,"area":311,"num":1,"den":8,"prev":261000,"cpi":"","self":false}],"_excel":1434843.6809354569,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷13號1樓","owner":"呂○瑕","landM2":39.37,"zone":2.1,"annLand":108000,"lpArea":315,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":104,"m":1,"area":315,"num":1,"den":8,"prev":365000,"cpi":"","self":false}],"_excel":1189406.6270489085,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷13號2樓","owner":"何○琦","landM2":39.37,"zone":2.1,"annLand":108000,"lpArea":315,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":111,"m":4,"area":315,"num":1,"den":8,"prev":380000,"cpi":"","self":false}],"_excel":1238045.754708483,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷13號3樓","owner":"戴○芳","landM2":39.37,"zone":2.1,"annLand":108000,"lpArea":315,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":98,"m":10,"area":315,"num":1,"den":8,"prev":187000,"cpi":"","self":false}],"_excel":1615957.2866233767,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷13號4樓","owner":"鄭○安、鄭○吉、鄭○雄、鄭○山、鄭○美、鄭○隆","landM2":39.37,"zone":2.1,"annLand":108000,"lpArea":315,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":64,"m":8,"area":315,"num":3,"den":32,"prev":5436,"cpi":"","self":false},{"y":107,"m":6,"area":315,"num":1,"den":32,"prev":365000,"cpi":"","self":false}],"_excel":2758647.5408377387,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷11號1樓","owner":"廖○農","landM2":39.37,"zone":2.1,"annLand":108000,"lpArea":315,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":94,"m":1,"area":315,"num":1,"den":8,"prev":150000,"cpi":"","self":false}],"_excel":1675869.839814866,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷11號2樓","owner":"黃○元","landM2":39.37,"zone":2.1,"annLand":108000,"lpArea":315,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":107,"m":2,"area":315,"num":1,"den":8,"prev":365000,"cpi":"","self":false}],"_excel":1235918.499389334,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷11號3樓","owner":"鄭○山","landM2":39.37,"zone":2.1,"annLand":108000,"lpArea":315,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":75,"m":6,"area":315,"num":1,"den":8,"prev":39000,"cpi":"","self":false}],"_excel":2206419.6483255043,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷11號4樓","owner":"康○梅","landM2":39.37,"zone":2.1,"annLand":108000,"lpArea":315,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":94,"m":1,"area":315,"num":1,"den":8,"prev":150000,"cpi":"","self":false}],"_excel":1675869.839814866,"housePct":"","parking":350,"units":1},{"addr":"羅斯福路三段283巷19弄1號1樓","owner":"張○晴、蕭○文","landM2":56.75,"zone":2.1,"annLand":108000,"lpArea":454,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":105,"m":3,"area":454,"num":1,"den":8,"prev":387000,"cpi":"","self":false}],"_excel":1804253.857828572,"housePct":"","parking":350,"units":2},{"addr":"羅斯福路三段283巷19弄1號2樓","owner":"林○柔","landM2":56.75,"zone":2.1,"annLand":108000,"lpArea":454,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":59,"m":5,"area":454,"num":1,"den":8,"prev":2118,"cpi":"","self":false}],"_excel":3787419.5499788215,"housePct":"","parking":350,"units":2},{"addr":"羅斯福路三段283巷19弄1號3樓","owner":"童○慎、童○鈴、童○瑾","landM2":56.75,"zone":2.1,"annLand":108000,"lpArea":454,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":108,"m":6,"area":454,"num":1,"den":8,"prev":359000,"cpi":"","self":false}],"_excel":1946064.5146785718,"housePct":"","parking":350,"units":2},{"addr":"羅斯福路三段283巷19弄1號4樓","owner":"許○姐","landM2":56.75,"zone":2.1,"annLand":108000,"lpArea":454,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":114,"m":2,"area":454,"num":1,"den":8,"prev":413000,"cpi":"","self":false}],"_excel":1895355.0073785721,"housePct":"","parking":350,"units":2},{"addr":"羅斯福路三段283巷19弄3號1樓","owner":"王○彥、王○娟、王○敏","landM2":56.75,"zone":2.1,"annLand":108000,"lpArea":454,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":112,"m":10,"area":454,"num":1,"den":8,"prev":394000,"cpi":"","self":false}],"_excel":1930266.3021285718,"housePct":"","parking":350,"units":2},{"addr":"羅斯福路三段283巷19弄3號2樓","owner":"王○如","landM2":56.75,"zone":2.1,"annLand":108000,"lpArea":454,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":65,"m":4,"area":454,"num":1,"den":8,"prev":5436,"cpi":"","self":false}],"_excel":3748091.4654375715,"housePct":"","parking":350,"units":2},{"addr":"羅斯福路三段283巷19弄3號3樓","owner":"周○○霞","landM2":56.75,"zone":2.1,"annLand":108000,"lpArea":454,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":59,"m":5,"area":454,"num":1,"den":8,"prev":2118,"cpi":"","self":false}],"_excel":3787419.5499788215,"housePct":"","parking":350,"units":2},{"addr":"羅斯福路三段283巷19弄3號4樓","owner":"許○青","landM2":56.75,"zone":2.1,"annLand":108000,"lpArea":454,"lpNum":1,"lpDen":8,"annVal":410000,"lvt":[{"y":87,"m":7,"area":454,"num":1,"den":8,"prev":148000,"cpi":"","self":false}],"_excel":2549581.1178285717,"housePct":"","parking":350,"units":2}];
+const $=s=>document.querySelector(s);
+const f=$('#f');
+let st=structuredClone(DEF);
+const fmt=(x,d=0)=>isFinite(x)?x.toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+function seedFolder(){return{id:'wz',name:'溫州公園',cases:SEED.map((x,i)=>{const {_excel,...r}=x;return{id:'wz'+i,st:{...structuredClone(DEF),...r}}})}}
+let DB;
+function loadDB(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!d||!Array.isArray(d.folders))d={folders:[],seeded:false,seedV:5};
+  if(!d.seeded){if(!d.folders.some(x=>x.id==='wz'))d.folders.unshift(seedFolder());d.seeded=true;
+    try{const o=JSON.parse(localStorage.getItem(OLD)||'{}');const ks=Object.keys(o);if(ks.length)d.folders.push({id:uid(),name:'未分類',cases:ks.map(k=>({id:uid(),st:{...structuredClone(DEF),...o[k]}}))})}catch(e){}}
+  if((d.seedV||1)<2){const W=d.folders.find(x=>x.id==='wz');
+    if(W)W.cases.forEach(c=>{if(String(c.id).startsWith('wz')){if(!+c.st.parking)c.st.parking=350;if(+c.st.housePct===33)c.st.housePct=''}});
+    d.seedV=2}
+  if((d.seedV||1)<4){const W=d.folders.find(x=>x.id==='wz');if(W)W.cases.forEach(c=>{if(String(c.id).startsWith('wz')&&!c.st.units)c.st.units=+c.st.landM2>50?2:1});}
+  if(d.seedV<3){const W=d.folders.find(x=>x.id==='wz');if(W)W.cases.forEach(c=>{if(String(c.id).startsWith('wz')&&(c.st.housePct===''||c.st.housePct==null||+c.st.housePct===33))c.st.housePct=35});d.seedV=3}
+  d.seedV=Math.max(d.seedV,4);
+  if(d.seedV<5){const W=d.folders.find(x=>x.id==='wz');if(W)W.cases.forEach(c=>{if(String(c.id).startsWith('wz')&&+c.st.housePct===35)c.st.housePct=''});d.seedV=5}
+  return d}
+function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(DB));return true}catch(e){return false}}
+let curF=null,curC=null;
+const folder=()=>DB.folders.find(x=>x.id===curF);
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1600)}
+function fill(){
+  f.querySelectorAll('[data-k]').forEach(el=>{const v=st[el.dataset.k];if(el.type==='checkbox')el.checked=!!v;else el.value=v??''});
+  renderL();calcAll();
+}
+function renderL(){
+  $('#lvts').innerHTML=st.lvt.map((r,i)=>`<div class="lvt" data-i="${i}"><h4>第 ${i+1} 筆${st.lvt.length>1?`<button type="button" class="x" data-rm="${i}">移除</button>`:''}</h4><div class="g">
+<label>前次移轉 民國年<input data-f="y" type="number" inputmode="numeric" value="${esc(r.y)}"></label>
+<label>月<input data-f="m" type="number" min="1" max="12" inputmode="numeric" value="${esc(r.m)}"></label>
+<label>前次移轉現值 /㎡<input data-f="prev" type="number" step="any" inputmode="decimal" value="${esc(r.prev)}"></label>
+<label>宗地面積 ㎡<input data-f="area" type="number" step="any" inputmode="decimal" value="${esc(r.area)}"></label>
+<label>持分<span class="frac"><input data-f="num" type="number" step="any" inputmode="decimal" value="${esc(r.num)}" aria-label="持分分子"><span>/</span><input data-f="den" type="number" step="any" inputmode="decimal" value="${esc(r.den)}" aria-label="持分分母"></span></label>
+<label>物價指數（自動帶入）<input data-f="cpi" type="number" step="any" inputmode="decimal" value="${esc(r.cpi)}" placeholder="自動"></label>
+<label class="ck"><input data-f="self" type="checkbox"${r.self?' checked':''}>自用住宅 10%</label>
+</div>
+<div class="g outs" style="padding-top:10px"><label>原規定地價或前次移轉現值總額（自動帶入）<input class="out" id="oa${i}" readonly tabindex="-1"></label>
+<label>物價指數調整後原規定地價或前次移轉現值（自動帶入）<input class="out" id="ob${i}" readonly tabindex="-1"></label>
+<label>土地漲價總數額（自動帶入）<input class="out" id="oc${i}" readonly tabindex="-1"></label></div>
+<p class="hint" id="li${i}" style="padding:6px 0 0"></p></div>`).join('');
+}
+function num(v){const n=parseFloat(v);return isFinite(n)?n:0}
+function toP(st){
+  const p={...st};
+  for(const k of ['landM2','std','zone','age','annLand','lpArea','lpNum','lpDen','annVal','site','far','coef','unit','houseValOv','stampOv','feeOv','scrivener','houseRate','landStart','avgUnit','parking','houseArea','units'])p[k]=num(st[k]);
+  for(const k of ['bonus1','bonus2','tdrBack','alloc'])p[k]=num(st[k+'P'])/100;
+  p.dep=({PAS:.0117,BT:.0117})[st.struct]||.0117;p.landSelf=st.landSelf!=='0';p.houseRatio=st.housePct===''||st.housePct==null?0:num(st.housePct)/100;
+  p.houseCut=num(st.houseCutPct)/100;p.landCut=num(st.landCutPct)/100;p.deedCut=num(st.deedCutPct)/100;p.lvtCut=num(st.lvtCutPct)/100;
+  const bon=1+p.bonus1+p.bonus2,tdr=1-(p.bonus1+p.bonus2),comp=(bon*p.alloc+tdr*p.tdrBack)/(bon+tdr),autoX=1-comp;
+  p.xfer=st.xferPct===''||st.xferPct==null?autoX:num(st.xferPct)/100;
+  p.lpDen=p.lpDen||1;p.sale={y:num(st.saleY),m:num(st.saleM)||1};
+  p.lvt=st.lvt.map(r=>({y:num(r.y),m:num(r.m)||1,area:num(r.area),num:num(r.num),den:num(r.den)||1,prev:num(r.prev),cpi:r.cpi===''||r.cpi==null?null:num(r.cpi),self:!!r.self}));
+  return {p,bon,tdr,comp,autoX};
+}
+function calcAll(){
+  const {p,bon,tdr,comp,autoX}=toP(st);
+  $('#compOut').value=fmt(comp*100,2)+'%';
+  $('#compHint').innerHTML=`<b>綜合分配率</b> = (都更獎勵後 ${fmt(bon*100,2)}% × 地主分配 ${fmt(p.alloc*100,1)}% ＋ 容移 ${fmt(tdr*100,2)}% × 回饋 ${fmt(p.tdrBack*100,1)}%) ÷ ${fmt((bon+tdr)*100,0)}% = (${fmt(bon*p.alloc*100,2)}% ＋ ${fmt(tdr*p.tdrBack*100,2)}%) ÷ ${fmt((bon+tdr)*100,0)}% = ${fmt(comp*100,2)}%`;
+  $('#xferHint').innerHTML=`<b>土增稅只對移轉給建商的土地課</b>：綜合分配率 ${fmt(comp*100,2)}% → 移轉 1 − ${fmt(comp*100,2)}% = ${fmt(autoX*100,2)}%（自動帶入）。實際比例不同時直接填。`;
+  const o=calc(p,CPI);
+  $('#tv').innerHTML=fmt(o.total)+'<small>元</small>';$('#bv').textContent=fmt(o.total)+' 元';
+  $('#who').textContent=[st.addr,st.owner].filter(Boolean).join('　');
+  $('#fPick').textContent=fmt(o.pick,2);$('#fPrice').textContent=fmt(o.price,0);$('#fM9').textContent=fmt(o.xfer*100,1)+'%';
+  const items=[
+    ['房屋稅',o.house,`${p.houseValOv>0?'評定':'預估'}現值 ${fmt(o.houseVal)}（${fmt(o.hArea,2)} 坪） × ${fmt(p.houseRate*100,1)}% = ${fmt(o.house0)}，減徵 ${fmt(p.houseCut*100)}%`],
+    ['地價稅',o.land,`課稅地價 ${fmt(o.landTaxBase)} × ${p.landSelf?'2‰':'累進'} = ${fmt(o.land0)}，減徵 ${fmt(p.landCut*100)}%`],
+    ['契稅',o.deed,`房屋現值 ${fmt(o.houseVal)} × 交換稅率 2% = ${fmt(o.deed0)}，減徵 ${fmt(p.deedCut*100)}%`],
+    ['土地增值稅',o.lvt,`應納 ${fmt(o.lvt0)} × 移轉 ${fmt(o.xfer*100,1)}%，減徵 ${fmt(p.lvtCut*100)}%`],
+    ['房地互易稅',o.vat,`房屋價值 ${fmt(o.houseWorth)}（選屋總價 ${fmt(o.price)} 萬 × ${fmt(o.houseRatio*100,1)}%）÷ 1.05 × 5%`],
+    ['其他雜支',o.misc,`印花稅 ${fmt(o.stamp)} ＋ 規費 ${fmt(o.fee)} ＋ 代書費 ${fmt(p.scrivener)}`]];
+  const mx=Math.max(...items.map(x=>x[1]),1);
+  $('#rows').innerHTML=items.map(([n,a,d])=>`<div class="row"><span class="n">${n}</span><span class="a num">${fmt(a)}</span><span class="bar"><i style="width:${Math.max(0,a/mx*100).toFixed(1)}%"></i></span><span class="d">${esc(d)}</span></div>`).join('');
+  o.rows.forEach((r,i)=>{const el=$('#li'+i);if(!el)return;
+    const ci=el.closest('.lvt').querySelector('[data-f=cpi]');if(ci)ci.placeholder=r.autoCpi?fmt(r.autoCpi,3):'查無此年月，請手填';
+    const L=p.lvt[i],sh=`${fmt(L.num)}/${fmt(L.den)}`,base=L.prev*L.area*L.num/L.den;
+    $('#oa'+i).value=fmt(base);$('#ob'+i).value=fmt(r.E);$('#oc'+i).value=fmt(r.H);
+    const t=r.years<20?[30,10,40,30,'']:r.years<30?[28,8,36,24,'（持有滿20年減徵）']:r.years<40?[27,7,34,21,'（持有滿30年減徵）']:[26,6,32,18,'（持有滿40年減徵）'];
+    const tf=r.H<=0?'漲價為負，稅額 0':L.self?`${fmt(r.H)} × 10%（自用住宅）= ${fmt(r.tax)}`:r.ratio<1?`倍數未達 1：${fmt(r.H)} × 20% = ${fmt(r.tax)}`:r.ratio<2?`倍數 1～2${t[4]}：${fmt(r.H)} × ${t[0]}% − ${fmt(r.E)} × ${t[1]}% = ${fmt(r.tax)}`:`倍數 2 以上${t[4]}：${fmt(r.H)} × ${t[2]}% − ${fmt(r.E)} × ${t[3]}% = ${fmt(r.tax)}`;
+    el.innerHTML=[`① 前次移轉現值總額 = ${fmt(L.prev)} × ${fmt(L.area,2)}㎡ × ${sh} = ${fmt(base)}`,
+      `② 物價調整後 = ① × 物價指數 ${r.cpi?fmt(r.cpi,3):'<b>查無</b>'} = ${fmt(r.E)}`,
+      `③ 漲價總數額 = 公告現值 ${fmt(p.annVal)} × ${fmt(L.area,2)}㎡ × ${sh} − ② = ${fmt(r.H)}`,
+      `④ 漲價倍數 = ③ ÷ ② = ${fmt(r.ratio,2)}　持有 ${r.years} 年`,
+      `⑤ 稅額：${tf}`].join('<br>');
+  });
+  {const y=Math.min(Math.max(p.age,0),60);$('#depOut').value=`${fmt((1-y*p.dep)*100,2)}%`;$('#depHint').textContent=`目前：1 − ${y} 年 × ${fmt(p.dep*100,2)}% = ${fmt((1-y*p.dep)*100,2)}%`;}
+  {const B=o.landTaxBase,S=p.landStart;let t;
+   if(p.landSelf)t=`自用住宅：${fmt(B)} × 2‰ = ${fmt(o.land0)} 元（不累進）`;
+   else{const L=[[1,10,0],[6,15,.005],[11,25,.065],[16,35,.175],[21,45,.335],[1e9,55,.545]].find(x=>!S||B<=x[0]*S);
+     t=`一般用地：課稅地價 ${fmt(B)} 是起點的 ${S?fmt(B/S,2):'—'} 倍 → ${fmt(B)} × ${L[1]}‰${L[2]?` − ${fmt(S)} × ${L[2]}`:''} = ${fmt(o.land0)} 元`}
+   const bt=`課稅地價 = 公告地價 ${fmt(p.annLand)} × 宗地 ${fmt(p.lpArea,2)}㎡ × 持分 ${fmt(p.lpNum)}/${fmt(p.lpDen)} × 地主保留 ${fmt((1-o.xfer)*100,1)}% = ${fmt(B)} 元`;
+   $('#landHint').innerHTML='<b>本筆計算</b>：'+esc(bt)+'<br>'+esc(t);}
+  f.querySelector('[data-k=houseArea]').placeholder=fmt(o.pick,2);
+  f.querySelector('[data-k=avgUnit]').placeholder=fmt(p.unit,1);
+  f.querySelector('[data-k=xferPct]').placeholder=fmt(autoX*100,2);
+  {const E3=o.E3,L7=Math.floor(p.site*p.far*p.coef*(1-p.bonus1-p.bonus2)*100+1e-9)/100;
+   $('#pickHint').innerHTML=`<b>選屋坪數</b> = 土地 ${fmt(E3,2)} 坪 × 容積 ${fmt(p.far*100,0)}% × 係數 ${p.coef} × (1＋獎勵 ${fmt((p.bonus1+p.bonus2)*100,2)}%) × 分配 ${fmt(p.alloc*100,1)}% ＋ 容移 ${fmt(L7,2)}㎡ × 回饋 ${fmt(p.tdrBack*100,1)}% × 土地 ${fmt(E3,2)} 坪 ÷ 基地 ${fmt(p.site,2)}㎡ = <b>${fmt(o.pick,2)} 坪</b>（${st.houseArea!==''&&st.houseArea!=null?'目前用手填坪數':'自動帶入房屋坪數'}）`;}
+  f.querySelector('[data-k=housePct]').placeholder=fmt(o.autoRatio*100,1);
+  $('#ratioHint').innerHTML=`<b>自動比率</b> = 房屋現值${o.lux?'（不含高級住宅加價）':''} ${fmt(o.houseBase)} ÷ (分回土地公告現值 ${fmt(o.unitLandVal)} ＋ ${fmt(o.houseBase)}) = ${fmt(o.autoRatio*100,1)}%`+(p.houseRatio>0?`　目前用手填 ${fmt(p.houseRatio*100,1)}%`:'');
+  f.querySelector('[data-k=stampOv]').placeholder=fmt(o.stampAuto);
+  f.querySelector('[data-k=feeOv]').placeholder=fmt(o.feeAuto);
+  $('#miscHint').innerHTML=`<b>印花稅</b> = 移轉土地公告現值 ${fmt(o.xferLandVal)} × 0.1% = ${fmt(o.stampAuto)}<br><b>登記規費</b> = 房屋評定現值 ${fmt(o.houseVal)} × 0.1% ＋ 書狀費 80 = ${fmt(o.feeAuto)}<br><b>雜支合計</b> = ${fmt(o.misc)} 元`;
+  f.querySelector('[data-k=luxMode] option[value=auto]').textContent=`${o.lux?'120%':'0%'}（自動判定）`;
+  $('#luxHint').innerHTML=`選屋總價 ${fmt(o.hArea,2)} 坪 × ${fmt(p.avgUnit>0?p.avgUnit:p.unit,1)} 萬${p.parking?` ＋ 車位 ${fmt(p.parking)} 萬`:''} = ${fmt(o.price)} 萬${o.units>1?` ÷ 分配 ${o.units} 戶 = <b>每戶 ${fmt(o.luxTotal)} 萬</b>`:''}，${o.luxAuto?'每戶達 8,000 萬，符合高級住宅':'每戶未達 8,000 萬或不符構造／用途'}${st.luxMode==='auto'?'':'（已手動設定）'} → 高級住宅加價 <b>${o.lux?'120%':'0%'}</b>${o.lux?`，標準單價 = ${fmt(p.std)} × (1＋120%) = <b>${fmt(p.std*2.2)}</b>`:''}`;
+  last={o,items};
+}
+let last=null;
+f.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.k){st[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;
+    if(['struct','floors','cls'].includes(el.dataset.k)){const v=STD[st.struct]?.[st.floors]?.[+st.cls];if(v){st.std=v;f.querySelector('[data-k=std]').value=v}}}
+  else if(el.dataset.f){const i=+el.closest('.lvt').dataset.i;st.lvt[i][el.dataset.f]=el.type==='checkbox'?el.checked:el.value}
+  calcAll();
+});
+f.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){st.lvt.splice(+b.dataset.rm,1);renderL();calcAll()}});
+$('#addL').onclick=()=>{const l=st.lvt[st.lvt.length-1]||DEF.lvt[0];st.lvt.push({...l,y:'',m:'',prev:'',cpi:'',self:false});renderL();calcAll()};
+const short=a=>String(a||'').replace(/^.*?(?=\d+巷)/,'');
+function renderFolders(){
+  $('#folders').innerHTML=DB.folders.map(x=>`<button type="button" data-fid="${esc(x.id)}" class="${x.id===curF?'on':''}">${esc(x.name)}<small>${x.cases.length} 戶</small></button>`).join('')+`<button type="button" id="addFb">＋ 資料夾</button>`;
+  $('#moveTo').innerHTML=DB.folders.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  $('#moveTo').value=curF||'';
+  const F=folder();$('#listBox').hidden=!F;$('#fActs').hidden=!F;
+  if(!F)return;
+  let sum=0;
+  $('#cases').innerHTML=F.cases.map(c=>{let t=0;try{t=calc(toP(c.st).p,CPI).total}catch(e){}sum+=t;
+    return `<button type="button" class="ci${c.id===curC?' on':''}" data-cid="${esc(c.id)}"><b>${esc(short(c.st.addr).replace(/^\d+巷/,'')||'未命名')}</b><span class="t">${fmt(t)} 元</span><span>${esc(c.st.owner||'')}</span></button>`}).join('')||'<p class="hint" style="padding:14px 16px">這個資料夾還沒有戶別，按「新增一戶」開始。</p>';
+  $('#listTitle').textContent=`戶別清單（${F.cases.length} 戶）`;
+  const c=F.cases.find(x=>x.id===curC);$('#curName').textContent=c?`目前：${short(c.st.addr)} ${String(c.st.owner||'').split('、')[0]}${String(c.st.owner||'').includes('、')?' 等':''}`:'目前：未儲存的新戶';
+}
+function openCase(fid,cid){curF=fid;curC=cid;const c=folder()?.cases.find(x=>x.id===cid);st=c?{...structuredClone(DEF),...structuredClone(c.st)}:structuredClone(DEF);fill();renderFolders();try{localStorage.setItem(KEY+'.cur',JSON.stringify([curF,curC]))}catch(e){}}
+$('#folders').onclick=e=>{const b=e.target.closest('[data-fid]');
+  if(b){const F=DB.folders.find(x=>x.id===b.dataset.fid);curF=F.id;$('#listBox').open=true;if(F.cases[0])openCase(F.id,F.cases[0].id);else{curC=null;renderFolders()}return}
+  if(e.target.closest('#addFb')){$('#addF').hidden=false;$('#fName').value='';$('#fName').focus()}};
+$('#addF').onsubmit=e=>{e.preventDefault();const n=$('#fName').value.trim();if(!n)return;
+  if(renaming){const F=folder();F.name=n;renaming=false}else{const F={id:uid(),name:n,cases:[]};DB.folders.push(F);curF=F.id;curC=null;saveDB();$('#addF').hidden=true;$('#new').click()}
+  saveDB();$('#addF').hidden=true;renderFolders();toast('已儲存資料夾：'+n)};
+let renaming=false,delArm=0;
+$('#addFx').onclick=()=>{$('#addF').hidden=true;renaming=false};
+$('#renF').onclick=e=>{e.preventDefault();const F=folder();if(!F)return;renaming=true;$('#addF').hidden=false;$('#fName').value=F.name;$('#fName').focus()};
+$('#delF').onclick=e=>{e.preventDefault();const F=folder();if(!F)return;
+  if(Date.now()-delArm>3000){delArm=Date.now();e.target.textContent=`再按一次（${F.cases.length} 戶）`;setTimeout(()=>e.target.textContent='刪除資料夾',3000);return}
+  DB.folders=DB.folders.filter(x=>x!==F);saveDB();curF=DB.folders[0]?.id||null;curC=null;e.target.textContent='刪除資料夾';
+  if(curF&&folder().cases[0])openCase(curF,folder().cases[0].id);else renderFolders();toast('已刪除資料夾')};
+$('#cases').onclick=e=>{const b=e.target.closest('[data-cid]');if(!b)return;openCase(curF,b.dataset.cid);if(innerWidth<900){$('#listBox').open=false;$('#out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}};
+$('#save').onclick=()=>{
+  const tf=$('#moveTo').value||curF;let T=DB.folders.find(x=>x.id===tf);
+  if(!T){T={id:uid(),name:'未分類',cases:[]};DB.folders.push(T)}
+  for(const F of DB.folders){const i=F.cases.findIndex(x=>x.id===curC);if(i>=0&&F!==T){F.cases.splice(i,1)}}
+  let c=T.cases.find(x=>x.id===curC);
+  if(c)c.st=structuredClone(st);else{c={id:uid(),st:structuredClone(st)};T.cases.push(c)}
+  curF=T.id;curC=c.id;try{localStorage.setItem(KEY+'.cur',JSON.stringify([curF,curC]))}catch(e){}toast(saveDB()?`已儲存到「${T.name}」`:'此瀏覽器無法儲存');renderFolders()};
+$('#del').onclick=e=>{const F=folder();if(!F||!curC)return;
+  if(Date.now()-delArm>3000){delArm=Date.now();e.target.textContent='再按一次刪除';setTimeout(()=>e.target.textContent='刪除此戶',3000);return}
+  F.cases=F.cases.filter(x=>x.id!==curC);saveDB();e.target.textContent='刪除此戶';
+  if(F.cases[0])openCase(F.id,F.cases[0].id);else{curC=null;st=structuredClone(DEF);fill();renderFolders()}toast('已刪除')};
+$('#new').onclick=()=>{const keep={};for(const k of ['site','far','coef','bonus1P','bonus2P','tdrBackP','allocP','unit','housePct','scrivener','struct','floors','cls','std','zone','age','avgUnit','units','parking','luxMode','annLand','annVal','saleY','saleM','houseRate','landSelf','landStart','xferPct','houseCutPct','landCutPct','deedCutPct','lvtCutPct'])keep[k]=st[k];
+  st={...structuredClone(DEF),...keep,houseValOv:'',houseArea:'',addr:'',owner:'',landM2:'',lpArea:'',lpNum:1,lpDen:1,lvt:[{y:'',m:'',area:'',num:1,den:1,prev:'',cpi:'',self:false}]};curC=null;fill();renderFolders();document.querySelector('[data-k=addr]').focus()};
+$('#reset').onclick=()=>{const c=folder()?.cases.find(x=>x.id===curC);st=c?{...structuredClone(DEF),...structuredClone(c.st)}:structuredClone(DEF);fill();toast('已回到上次儲存')};
+$('#copy').onclick=async()=>{if(!last)return;
+  const t=`【稅費預估】${[st.addr,st.owner].filter(Boolean).join(' ')}\n選屋 ${fmt(last.o.hArea,2)} 坪／總價 ${fmt(last.o.price)} 萬（含車位）\n`+last.items.map(([n,a])=>`${n}：${fmt(a)} 元`).join('\n')+`\n合計：${fmt(last.o.total)} 元\n※僅供預估參考，實際依移轉時稅令及主管機關核定為準`;
+  try{await navigator.clipboard.writeText(t);toast('已複製，可貼到 LINE')}catch(e){toast('無法複製')}};
+document.querySelector('[data-k=floors]').innerHTML=Array.from({length:35},(_,i)=>`<option value="${i+1}">${i+1} 層</option>`).join('');
+DB=loadDB();saveDB();
+{let c=null;try{c=JSON.parse(localStorage.getItem(KEY+'.cur'))}catch(e){}
+ const F=DB.folders.find(x=>x.id===c?.[0])||DB.folders[0];
+ if(F){$('#listBox').open=F.cases.length<=12;const C=F.cases.find(x=>x.id===c?.[1])||F.cases[0];if(C)openCase(F.id,C.id);else{curF=F.id;fill();renderFolders()}}else{fill();renderFolders()}}
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>

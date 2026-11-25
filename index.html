@@ -354,7 +354,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 function seedFolder(){return{id:'wz',name:'溫州公園',cases:SEED.map((x,i)=>{const {_excel,...r}=x;return{id:'wz'+i,st:{...structuredClone(DEF),...r}}})}}
 let DB;
 function loadDB(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  if(!d||!Array.isArray(d.folders))d={folders:[],seeded:false,seedV:5};
+  if(!d||!Array.isArray(d.folders))d={folders:[],seeded:false,seedV:6};
   if(!d.seeded){if(!d.folders.some(x=>x.id==='wz'))d.folders.unshift(seedFolder());d.seeded=true;
     try{const o=JSON.parse(localStorage.getItem(OLD)||'{}');const ks=Object.keys(o);if(ks.length)d.folders.push({id:uid(),name:'未分類',cases:ks.map(k=>({id:uid(),st:{...structuredClone(DEF),...o[k]}}))})}catch(e){}}
   if((d.seedV||1)<2){const W=d.folders.find(x=>x.id==='wz');
@@ -363,7 +363,9 @@ function loadDB(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e
   if((d.seedV||1)<4){const W=d.folders.find(x=>x.id==='wz');if(W)W.cases.forEach(c=>{if(String(c.id).startsWith('wz')&&!c.st.units)c.st.units=+c.st.landM2>50?2:1});}
   if(d.seedV<3){const W=d.folders.find(x=>x.id==='wz');if(W)W.cases.forEach(c=>{if(String(c.id).startsWith('wz')&&(c.st.housePct===''||c.st.housePct==null||+c.st.housePct===33))c.st.housePct=35});d.seedV=3}
   d.seedV=Math.max(d.seedV,4);
-  if(d.seedV<5){const W=d.folders.find(x=>x.id==='wz');if(W)W.cases.forEach(c=>{if(String(c.id).startsWith('wz')&&+c.st.housePct===35)c.st.housePct=''});d.seedV=5}
+  if((d.seedV||1)<6){const W=d.folders.find(x=>x.id==='wz');if(W)W.cases.forEach(c=>{const m=/^wz(\d+)$/.exec(c.id);if(m&&SEED[+m[1]])c.st.owner=SEED[+m[1]].owner});}
+  if(d.seedV<5){const W=d.folders.find(x=>x.id==='wz');if(W)W.cases.forEach(c=>{if(String(c.id).startsWith('wz')&&+c.st.housePct===35)c.st.housePct=''});}
+  d.seedV=6;
   return d}
 function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(DB));return true}catch(e){return false}}
 let curF=null,curC=null;

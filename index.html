@@ -330,14 +330,15 @@ function calc(p, CPI) {
   // 110年起車位不配土地持分 → 車位價款全屬房屋；房地部分才乘房屋價值比率
   const parkingV = p.parking || 0, landHousePrice = price - parkingV;   // 萬
   const houseWorth = (landHousePrice * houseRatio + parkingV) * 10000; // 房屋價值（元）
-  const vat = houseWorth / 1.05 * 0.05;
+  const vatLH = landHousePrice * houseRatio * 10000 / 1.05 * 0.05, vatPk = parkingV * 10000 / 1.05 * 0.05;
+  const vat = vatLH + vatPk;
   // 雜支：印花稅 = 移轉土地公告現值 × 0.1%；規費 = 房屋評定現值 × 0.1% ＋ 書狀費80；代書費自填
   const xferLandVal = p.annVal * p.landM2 * xfer;
   const stampAuto = xferLandVal * 0.001, feeAuto = houseVal * 0.001 + 80;
   const stamp = p.stampOv > 0 ? p.stampOv : stampAuto, fee = p.feeOv > 0 ? p.feeOv : feeAuto;
   const misc = stamp + fee + (p.scrivener || 0);
   const total = house + land + deed + lvt + vat + misc;
-  return { landHousePrice, parkingV, units, houseBase, xferLandVal, stampAuto, feeAuto, stamp, fee, misc, unitLandVal, autoRatio, houseRatio, hArea, luxTotal, luxAuto, lux, E3, pick, price, xfer, unitP, houseEst, houseVal, house0, house, landTaxBase, land0, land, deed0, deed, rows, lvt0, lvt, houseWorth, vat, total };
+  return { vatLH, vatPk, landHousePrice, parkingV, units, houseBase, xferLandVal, stampAuto, feeAuto, stamp, fee, misc, unitLandVal, autoRatio, houseRatio, hArea, luxTotal, luxAuto, lux, E3, pick, price, xfer, unitP, houseEst, houseVal, house0, house, landTaxBase, land0, land, deed0, deed, rows, lvt0, lvt, houseWorth, vat, total };
 }
 if (typeof module !== 'undefined') module.exports = { calc, rd2, landProg };
 
@@ -419,10 +420,10 @@ function calcAll(){
     ['地價稅',o.land,`課稅地價 ${fmt(o.landTaxBase)} × ${p.landSelf?'2‰':'累進'} = ${fmt(o.land0)}，減徵 ${fmt(p.landCut*100)}%`],
     ['契稅',o.deed,`房屋現值 ${fmt(o.houseVal)} × 交換稅率 2% = ${fmt(o.deed0)}，減徵 ${fmt(p.deedCut*100)}%`],
     ['土地增值稅',o.lvt,`應納 ${fmt(o.lvt0)} × 移轉 ${fmt(o.xfer*100,1)}%，減徵 ${fmt(p.lvtCut*100)}%`],
-    ['房地互易稅',o.vat,`(房地 ${fmt(o.landHousePrice)} 萬 × ${fmt(o.houseRatio*100,1)}% ＋ 車位 ${fmt(o.parkingV)} 萬 × 100%) = 房屋價值 ${fmt(o.houseWorth)} ÷ 1.05 × 5%`],
+    ['房地互易稅',o.vat,`房地 ${fmt(o.landHousePrice)} 萬 × ${fmt(o.houseRatio*100,1)}% ÷ 1.05 × 5% = ${fmt(o.vatLH)}\n車位 ${fmt(o.parkingV)} 萬 ÷ 1.05 × 5% = ${fmt(o.vatPk)}`],
     ['其他雜支',o.misc,`印花稅 ${fmt(o.stamp)} ＋ 規費 ${fmt(o.fee)} ＋ 代書費 ${fmt(p.scrivener)}`]];
   const mx=Math.max(...items.map(x=>x[1]),1);
-  $('#rows').innerHTML=items.map(([n,a,d])=>`<div class="row"><span class="n">${n}</span><span class="a num">${fmt(a)}</span><span class="bar"><i style="width:${Math.max(0,a/mx*100).toFixed(1)}%"></i></span><span class="d">${esc(d)}</span></div>`).join('');
+  $('#rows').innerHTML=items.map(([n,a,d])=>`<div class="row"><span class="n">${n}</span><span class="a num">${fmt(a)}</span><span class="bar"><i style="width:${Math.max(0,a/mx*100).toFixed(1)}%"></i></span><span class="d">${esc(d).replace(/\n/g,'<br>')}</span></div>`).join('');
   o.rows.forEach((r,i)=>{const el=$('#li'+i);if(!el)return;
     const ci=el.closest('.lvt').querySelector('[data-f=cpi]');if(ci)ci.placeholder=r.autoCpi?fmt(r.autoCpi,3):'查無此年月，請手填';
     const L=p.lvt[i],sh=`${fmt(L.num)}/${fmt(L.den)}`,base=L.prev*L.area*L.num/L.den;

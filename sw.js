@@ -1,5 +1,5 @@
 // 離線快取：網頁本體「先抓網路、沒網路才用快取」，其他檔案先用快取（改版時把 VERSION 加 1）
-const VERSION = 'ltc-v4';
+const VERSION = 'ltc-v11';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
